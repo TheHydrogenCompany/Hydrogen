@@ -1,15 +1,16 @@
 import QtQuick
-import qs.Components
+import qs.Components.Core
 import qs.Components.Icons
 import qs.Components.Effects
 import qs.Settings.User as UserSettings
 
-StyledRect {
+// Compatibility button for launcher/overview style icons.
+Rectangle {
     id: root
 
     signal clicked()
 
-    property string icon: ""
+    property string glyph: ""
     property int iconSize: 20
     property color contentColor: Colors.primary
     property bool hovered: false
@@ -22,7 +23,7 @@ StyledRect {
 
     Icon {
         anchors.centerIn: parent
-        name: root.icon
+        name: root.glyph
         size: root.iconSize
         color: root.contentColor
     }

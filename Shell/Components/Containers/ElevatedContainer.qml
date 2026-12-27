@@ -1,7 +1,6 @@
 import QtQuick
-import qs.Components
+import qs.Components.Core
 import qs.Settings.User as UserSettings
-import qs.Components.Controls
 
 StyledRect {
     id: root

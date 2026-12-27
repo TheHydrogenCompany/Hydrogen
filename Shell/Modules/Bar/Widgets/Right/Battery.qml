@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Components.Typography
 import Quickshell
 import qs.Modules.Bar
 import qs.Services
@@ -44,7 +45,7 @@ Item {
             anchors.centerIn: parent
             spacing: 3
 
-            Text {
+            StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Battery.iconName
                 font.family: "Material Symbols Rounded"
@@ -53,7 +54,7 @@ Item {
                 font.variableAxes: ({ "FILL": 1, "GRAD": 0, "opsz": 24 })
 }
 
-            Text {
+            StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Battery.percentage + "%"
                 font.family: "Google Sans Flex"

@@ -9,14 +9,19 @@ import qs.Modules.Osd
 import qs.Modules.Notifications
 import qs.Modules.Shell
 import qs.Modules.Menus.AppLauncher
+import qs.Modules.Menus.Overview
 
 // Shell entry point.
 ShellRoot {
     id: shell
-    Component.onCompleted: { IPC.launcher = appLauncher; }
+    Component.onCompleted: {
+        IPC.launcher = appLauncher;
+        IPC.overview = overviewMenu;
+    }
     
     Bar {
         visible: startupCeremony.shellUiVisible
+        onToggleOverview: overviewMenu.toggle()
     }
     DesktopMod.Widgets {
         visible: startupCeremony.shellUiVisible
@@ -39,6 +44,9 @@ ShellRoot {
     }
     Launcher {
         id: appLauncher
+    }
+    Overview {
+        id: overviewMenu
     }
     Notifications {
         ceremonySuppressed: !startupCeremony.shellUiVisible

@@ -1,0 +1,10 @@
+module qs.Components.Typography
+StyledText 1.0 StyledText.qml
+StyledDisplay 1.0 StyledDisplay.qml
+StyledHeadline 1.0 StyledHeadline.qml
+StyledTitle 1.0 StyledTitle.qml
+StyledBody 1.0 StyledBody.qml
+StyledLabel 1.0 StyledLabel.qml
+StyledCaption 1.0 StyledCaption.qml
+StyledOverline 1.0 StyledOverline.qml
+StyledMonospace 1.0 StyledMonospace.qml

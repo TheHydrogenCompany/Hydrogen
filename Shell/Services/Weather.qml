@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 
 import qs.Settings.User as UserSettings
-import qs.Components
+import qs.Components.Core
 
 Singleton {
     id: weather

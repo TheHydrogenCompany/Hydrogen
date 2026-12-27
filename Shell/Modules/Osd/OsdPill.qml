@@ -1,5 +1,6 @@
 import QtQuick
-import qs.Components
+import qs.Components.Typography
+import qs.Components.Core
 import qs.Services
 import qs.Modules.Desktop as DesktopMod
 import qs.Modules.Osd as OsdMod
@@ -88,7 +89,7 @@ Item {
             anchors.rightMargin: 18
             spacing: 14
 
-            Text {
+            StyledText {
                 id: icon
                 anchors.verticalCenter: parent.verticalCenter
                 width: 28
@@ -109,7 +110,7 @@ Item {
                     width: parent.width
                     height: 20
 
-                    Text {
+                    StyledText {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: pill.label
@@ -120,7 +121,7 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    StyledText {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         text: String(pill.valueNumber)

@@ -1,6 +1,8 @@
 import QtQuick
+import qs.Components.Typography
 import Quickshell
-import qs.Components
+import qs.Components.Core
+import qs.Components.Buttons
 import qs.Modules.Desktop
 
 Item {
@@ -288,7 +290,7 @@ Item {
                 width: parent.width
                 spacing: 8
 
-                Text {
+                StyledTitle {
                     text: root.headerInfo.title
                     color: Colors.on_surface
                     font.family: root.activeFontFamily
@@ -299,89 +301,47 @@ Item {
                     width: Math.max(80, parent.width - togglePill.width - navRow.width - 16)
                 }
 
-                Rectangle {
+                Item {
                     id: togglePill
+                    width: 66
                     height: 24
-                    width: bsBtn.width + adBtn.width + 6
-                    radius: 12
-                    color: "transparent"
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Rectangle {
-                        id: toggleThumb
-                        width: 30
-                        height: 20
-                        radius: 10
-                        y: 2
-                        x: root.calendarSystem === "AD" ? 35 : 3
-                        color: Colors.primary_container
-
-                        Behavior on x {
-                            NumberAnimation {
-                                duration: 180
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
-
                     Row {
-                        id: toggleRow
                         anchors.centerIn: parent
                         spacing: 2
 
-                        Item {
-                            id: bsBtn
-                            width: 30
-                            height: 20
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "BS"
-                                color: root.calendarSystem === "BS" ? Colors.on_primary_container : Colors.on_surface_variant
-                                font.family: Variables.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-
-                                Behavior on color {
-                                    ColorAnimation { duration: 140 }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.selectedHolidayLabel = ""
-                                    root.calendarSystem = "BS"
-                                }
+                        ToggleButton {
+                            width: 32
+                            height: 22
+                            text: "BS"
+                            checkable: false
+                            checked: root.calendarSystem === "BS"
+                            activeColor: Colors.primary_container
+                            inactiveColor: "transparent"
+                            activeTextColor: Colors.on_primary_container
+                            inactiveTextColor: Colors.on_surface_variant
+                            textFont: Qt.font({ family: Variables.fontFamily, pixelSize: 11, weight: Font.DemiBold })
+                            onClicked: {
+                                root.selectedHolidayLabel = ""
+                                root.calendarSystem = "BS"
                             }
                         }
 
-                        Item {
-                            id: adBtn
-                            width: 30
-                            height: 20
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "AD"
-                                color: root.calendarSystem === "AD" ? Colors.on_primary_container : Colors.on_surface_variant
-                                font.family: Variables.fontFamily
-                                font.pixelSize: 11
-                                font.weight: Font.DemiBold
-
-                                Behavior on color {
-                                    ColorAnimation { duration: 140 }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.selectedHolidayLabel = ""
-                                    root.calendarSystem = "AD"
-                                }
+                        ToggleButton {
+                            width: 32
+                            height: 22
+                            text: "AD"
+                            checkable: false
+                            checked: root.calendarSystem === "AD"
+                            activeColor: Colors.primary_container
+                            inactiveColor: "transparent"
+                            activeTextColor: Colors.on_primary_container
+                            inactiveTextColor: Colors.on_surface_variant
+                            textFont: Qt.font({ family: Variables.fontFamily, pixelSize: 11, weight: Font.DemiBold })
+                            onClicked: {
+                                root.selectedHolidayLabel = ""
+                                root.calendarSystem = "AD"
                             }
                         }
                     }
@@ -398,7 +358,7 @@ Item {
                         radius: 12
                         color: "transparent"
 
-                        Text {
+                        StyledText {
                             anchors.centerIn: parent
                             text: "‹"
                             color: Colors.on_surface_variant
@@ -419,7 +379,7 @@ Item {
                         radius: 12
                         color: "transparent"
 
-                        Text {
+                        StyledText {
                             anchors.centerIn: parent
                             text: "›"
                             color: Colors.on_surface_variant
@@ -448,7 +408,7 @@ Item {
                         width: weekdayRow.width / 7
                         height: weekdayRow.height
 
-                        Text {
+                        StyledText {
                             anchors.centerIn: parent
                             text: modelData
                             color: index === 6
@@ -483,7 +443,7 @@ Item {
                                 ? Colors.primary
                                 : (modelData.holiday !== "" ? root.colorOr(Colors.secondary_container, "transparent") : "transparent")
 
-                            Text {
+                            StyledText {
                                 anchors.centerIn: parent
                                 text: modelData.day
                                 color: modelData.isToday
@@ -522,7 +482,7 @@ Item {
             }
 
             // Holiday caption footer (only takes height when non-empty)
-            Text {
+            StyledText {
                 width: parent.width
                 height: text !== "" ? 16 : 0
                 text: root.selectedHolidayLabel

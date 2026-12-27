@@ -7,6 +7,7 @@ import Quickshell.Io
 Singleton {
     id: root
     property var launcher: null
+    property var overview: null
     property real launcherAnchorX: -1
     property real launcherAnchorY: -1
 
@@ -21,7 +22,10 @@ Singleton {
     IpcHandler {
         target: "desktop"
 
-        function toggleOverview(): void { root._call(Desktop, "toggleOverview") }
+        function toggleOverview(): void {
+            if (root.overview) root.overview.toggle()
+            else root._call(Desktop, "toggleOverview")
+        }
         function lock(): void { root._call(Desktop, "lock") }
         function powerMenu(): void { root._call(Desktop, "togglePowerMenu") }
     }
@@ -83,6 +87,14 @@ Singleton {
             })
         }
     }
+    // 9. Overview
+    IpcHandler {
+        target: "overview"
+        function toggle(): void { if (root.overview) root.overview.toggle() }
+        function open(): void { if (root.overview) root.overview.open() }
+        function close(): void { if (root.overview) root.overview.close() }
+    }
+
     // 8. Launcher
     IpcHandler {
         target: "launcher"
@@ -90,5 +102,6 @@ Singleton {
         function open(): void { if (root.launcher) root.launcher.open(); else root._call(Desktop, "openLauncher") }
         function close(): void { if (root.launcher) root.launcher.close(); else root._call(Desktop, "closeLauncher") }
     }
+
 
 }

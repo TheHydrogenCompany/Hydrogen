@@ -1,7 +1,8 @@
 import QtQuick
+import qs.Components.Typography
 import Quickshell
 import Quickshell.Io
-import qs.Components
+import qs.Components.Core
 import qs.Modules.Desktop
 
 Item {
@@ -134,7 +135,7 @@ Item {
                 width: parent.width
                 spacing: 6
 
-                Text {
+                StyledText {
                     id: cityIcon
                     text: "󰍎"
                     color: Colors.on_surface_variant
@@ -143,7 +144,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Text {
+                StyledText {
                     id: cityLabel
                     text: root.city
                     color: Colors.on_surface
@@ -259,7 +260,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
 
-                    Text {
+                    StyledText {
                         text: root.temperatureText
                         color: Colors.on_surface
                         font.family: Variables.fontFamily
@@ -268,7 +269,7 @@ Item {
                         font.letterSpacing: -1.1
                     }
 
-                    Text {
+                    StyledText {
                         text: root.conditionText
                         color: Colors.on_surface_variant
                         font.family: Variables.fontFamily

@@ -1,10 +1,11 @@
 import QtQuick
+import qs.Components.Typography
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Services.Mpris
 import qs.Components.Animations
 import qs.Components.Containers
-import qs.Components.Controls
+import qs.Components.Core
 import qs.Components.Icons
 import qs.Modules.Bar
 import qs.Modules.Bar.Widgets
@@ -168,7 +169,7 @@ Pill {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 1
 
-            Text {
+            StyledText {
                 id: titleLabel
                 width: parent.width
                 text: mediaRoot.trackTitle
@@ -179,7 +180,7 @@ Pill {
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 id: timeLabel
                 width: parent.width
                 visible: mediaRoot.hasMedia

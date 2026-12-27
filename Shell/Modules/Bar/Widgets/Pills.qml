@@ -21,13 +21,26 @@ Item {
     implicitWidth: floatingGroupRow.implicitWidth
     implicitHeight: pillsRoot.pillHeight
 
+    Rectangle {
+        id: unifiedBarSurface
+        anchors.centerIn: floatingGroupRow
+        width: floatingGroupRow.implicitWidth
+        height: pillsRoot.pillHeight
+        radius: Variables.pillRadius
+        color: Colors.surface_container_lowest
+        z: 0
+
+        Behavior on color { CAnim {} }
+    }
+
     Row {
         id: floatingGroupRow
+        z: 1
         anchors {
             horizontalCenter: parent.horizontalCenter
             verticalCenter: parent.verticalCenter
         }
-        spacing: Variables.groupPillSpacing
+        spacing: 0
 
         // Left group: [Hydrogen, Search, Overview, Window] pill
         Pill {
@@ -38,7 +51,7 @@ Item {
             implicitWidth: leftItemsRow.implicitWidth + Variables.leftPillWidthExtra
             implicitHeight: pillsRoot.pillHeight
             height: pillsRoot.pillHeight
-            color: Colors.surface_container_lowest
+            color: "transparent"
             border.width: 0
             border.color: "transparent"
 
@@ -133,7 +146,7 @@ Item {
             implicitWidth: centerItemsRow.implicitWidth + Variables.pillPadding * 2
             implicitHeight: pillsRoot.pillHeight
             height: pillsRoot.pillHeight
-            color: Colors.surface_container_lowest
+            color: "transparent"
             border.width: 0
             border.color: "transparent"
 
@@ -185,7 +198,7 @@ Item {
             width: implicitWidth
             implicitHeight: pillsRoot.pillHeight
             height: pillsRoot.pillHeight
-            color: Colors.surface_container_lowest
+            color: "transparent"
             border.width: 0
             border.color: "transparent"
 

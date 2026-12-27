@@ -1,5 +1,5 @@
 import QtQuick
-import qs.Components
+import qs.Components.Core
 
 Rectangle {
     color: Colors.outline_variant

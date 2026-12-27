@@ -3,9 +3,10 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import qs.Components.Typography
 import QtQuick.Controls
 import QtQuick.Layouts
-import qs.Components
+import qs.Components.Core
 import qs.Services
 
 Scope {
@@ -355,7 +356,7 @@ Scope {
                             anchors { fill: parent; leftMargin: 14; rightMargin: 12 }
                             spacing: 10
 
-                            Text {
+                            StyledText {
                                 text: ""
                                 color: win.cAccent
                                 font.family: "Symbols Nerd Font"
@@ -386,7 +387,7 @@ Scope {
                                 Keys.onReturnPressed: win.activateSelection()
                                 Keys.onEnterPressed: win.activateSelection()
 
-                                Text {
+                                StyledText {
                                     id: searchPlaceholder
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: searchInput.text.length === 0
@@ -413,9 +414,9 @@ Scope {
                                 color: Qt.alpha(win.cSearch, 0.85)
                                 implicitWidth: 26
                                 implicitHeight: 18
-                                Text { anchors.centerIn: parent; text: "↑↓"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
+                                StyledText { anchors.centerIn: parent; text: "↑↓"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
                             }
-                            Text { text: "Navigate"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
+                            StyledText { text: "Navigate"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
                         }
 
                         RowLayout {
@@ -425,9 +426,9 @@ Scope {
                                 color: Qt.alpha(win.cSearch, 0.85)
                                 implicitWidth: 38
                                 implicitHeight: 18
-                                Text { anchors.centerIn: parent; text: "Enter"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
+                                StyledText { anchors.centerIn: parent; text: "Enter"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
                             }
-                            Text { text: "Open"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
+                            StyledText { text: "Open"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
                         }
 
                         RowLayout {
@@ -437,9 +438,9 @@ Scope {
                                 color: Qt.alpha(win.cSearch, 0.85)
                                 implicitWidth: 30
                                 implicitHeight: 18
-                                Text { anchors.centerIn: parent; text: "Tab"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
+                                StyledText { anchors.centerIn: parent; text: "Tab"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
                             }
-                            Text { text: "Switch View"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
+                            StyledText { text: "Switch View"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
                         }
                     }
 
@@ -484,7 +485,7 @@ Scope {
                                         radius: 6
                                         visible: appIcon.status !== Image.Ready
                                         color: win.cSearch
-                                        Text {
+                                        StyledText {
                                             anchors.centerIn: parent
                                             text: (delegateRoot.modelData.name || "?").charAt(0).toUpperCase()
                                             color: win.cText
@@ -498,7 +499,7 @@ Scope {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 0
-                                    Text {
+                                    StyledText {
                                         Layout.fillWidth: true
                                         text: delegateRoot.modelData.name || "App"
                                         color: win.cText
@@ -507,7 +508,7 @@ Scope {
                                         font.weight: Font.Medium
                                         elide: Text.ElideRight
                                     }
-                                    Text {
+                                    StyledText {
                                         Layout.fillWidth: true
                                         visible: (delegateRoot.modelData.comment || "").length > 0
                                         text: delegateRoot.modelData.comment || ""

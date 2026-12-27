@@ -1,8 +1,9 @@
 import QtQuick
+import qs.Components.Typography
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
-import qs.Components
+import qs.Components.Core
 import qs.Services
 
 Scope {
@@ -149,7 +150,7 @@ Scope {
                 anchors.rightMargin: 18
                 spacing: 14
 
-                Text {
+                StyledText {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 30
                     horizontalAlignment: Text.AlignHCenter
@@ -168,8 +169,8 @@ Scope {
                     Item {
                         width: parent.width
                         height: 22
-                        Text { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: osdScope.osdTitle; color: osdScope.cOnSurface; font.family: "Google Sans Flex"; font.pixelSize: 16; font.weight: Font.Medium }
-                        Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: osdScope.osdSubtitle; color: osdScope.cOnSurface; font.family: "Google Sans Flex"; font.pixelSize: 16; font.weight: Font.Medium }
+                        StyledText { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: osdScope.osdTitle; color: osdScope.cOnSurface; font.family: "Google Sans Flex"; font.pixelSize: 16; font.weight: Font.Medium }
+                        StyledText { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: osdScope.osdSubtitle; color: osdScope.cOnSurface; font.family: "Google Sans Flex"; font.pixelSize: 16; font.weight: Font.Medium }
                     }
 
                     Item {

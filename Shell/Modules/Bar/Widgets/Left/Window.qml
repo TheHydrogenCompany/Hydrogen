@@ -4,7 +4,9 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.Components.Animations
 import qs.Components.Containers
-import qs.Components.Controls
+import qs.Components.Core
+import qs.Components.Buttons
+import qs.Components.Typography
 import qs.Components.Icons
 import qs.Services as Services
 import qs.Modules.Bar

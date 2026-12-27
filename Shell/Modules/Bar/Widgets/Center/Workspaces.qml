@@ -1,9 +1,11 @@
 import QtQuick
+import qs.Components.Typography
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Components.Animations
 import qs.Components.Containers
+import qs.Components.Shapes
 import qs.Modules.Bar
 
 Pill {
@@ -69,10 +71,11 @@ Pill {
                 height: Variables.workspaceSlotSize + 2
                 anchors.verticalCenter: parent.verticalCenter
 
-                Rectangle {
+                MaterialShape {
                     id: slotBg
                     anchors.fill: parent
-                    radius: Variables.iconButtonRadius
+                    shape: "square"
+                    cornerRadius: Variables.iconButtonRadius
                     color: {
                         if (wsSlot.isActive) return Colors.primary
                         if (wsSlot.occupied) {
@@ -86,7 +89,7 @@ Pill {
                     Behavior on color { CAnim {} }
                 }
 
-                Text {
+                StyledText {
                     anchors.centerIn: parent
                     text: wsSlot.wsId
                     font.family: "Google Sans Flex"

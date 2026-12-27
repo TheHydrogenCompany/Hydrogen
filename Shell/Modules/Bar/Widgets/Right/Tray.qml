@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Components.Typography
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
@@ -86,7 +87,7 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             text: "keyboard_arrow_up"
             font.family: "Material Symbols Rounded"
@@ -267,7 +268,7 @@ Item {
                                 border.width: 0
                                 z: 20
 
-                                Text {
+                                StyledText {
                                     id: tooltipText
                                     anchors.centerIn: parent
                                     text: trayItemDelegate.appName
@@ -300,7 +301,7 @@ Item {
                             }
                         }
                     }
-                        Text {
+                        StyledText {
                             visible: trayRoot.realItemCount === 0
                             text: "No Tray Items"
                             color: Colors.text ?? "#f1dfd9"
@@ -449,7 +450,7 @@ Item {
                                         asynchronous: true
                                     }
 
-                                    Text {
+                                    StyledText {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: entryDelegate.modelData.text || ""
                                         font.family: "Google Sans Flex"

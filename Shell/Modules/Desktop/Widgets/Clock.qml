@@ -1,7 +1,9 @@
 import QtQuick
+import qs.Components.Typography
 import QtQuick.Layouts
 import Quickshell
-import qs.Components
+import qs.Components.Core
+import qs.Components.Buttons
 import qs.Services
 import qs.Modules.Desktop
 
@@ -96,7 +98,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 7
 
-                Text {
+                StyledText {
                     text: "\u{e0c8}"
                     font.family: "Material Symbols Rounded"
                     font.pixelSize: 18
@@ -104,7 +106,7 @@ Item {
                     Behavior on color { ColorAnimation { duration: 350; easing.type: Easing.InOutCubic } }
                 }
 
-                Text {
+                StyledTitle {
                     text: root.cityLabel
                     color: root.textSecondary
                     font.family: "Google Sans Flex"
@@ -115,83 +117,49 @@ Item {
                     Behavior on color { ColorAnimation { duration: 350; easing.type: Easing.InOutCubic } }
                 }
 
-                // Animated 12h / 24h segmented pill
+                // Shared segmented buttons for the 12-hour and 24-hour display modes.
                 Item {
                     id: toggleTrack
                     implicitWidth: 86
                     implicitHeight: 28
 
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: root.pillBg
-                        Behavior on color { ColorAnimation { duration: 350; easing.type: Easing.InOutCubic } }
-                    }
-
-                    Rectangle {
-                        id: activeThumb
+                    ToggleButton {
+                        x: 3
                         y: 3
-                        height: parent.height - 6
-                        width: (parent.width - 6) / 2
-                        x: root.use24Hour ? (3 + width) : 3
-                        radius: height / 2
-                        color: root.activePillBg
-
-                        Behavior on x {
-                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                        }
-                        Behavior on color {
-                            ColorAnimation { duration: 350; easing.type: Easing.InOutCubic }
-                        }
+                        width: 40
+                        height: 22
+                        text: "12h"
+                        checkable: false
+                        checked: !root.use24Hour
+                        activeColor: root.activePillBg
+                        inactiveColor: root.pillBg
+                        activeTextColor: root.activePillFg
+                        inactiveTextColor: root.textSecondary
+                        textFont: Qt.font({ family: "Google Sans Flex", pixelSize: 12, weight: Font.DemiBold })
+                        onClicked: root.use24Hour = false
                     }
 
-                    Row {
-                        anchors.fill: parent
-
-                        Item {
-                            width: parent.width / 2
-                            height: parent.height
-                            Text {
-                                anchors.centerIn: parent
-                                text: "12h"
-                                font.family: "Google Sans Flex"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: !root.use24Hour ? root.activePillFg : root.textSecondary
-                                Behavior on color { ColorAnimation { duration: 200 } }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.use24Hour = false
-                            }
-                        }
-
-                        Item {
-                            width: parent.width / 2
-                            height: parent.height
-                            Text {
-                                anchors.centerIn: parent
-                                text: "24h"
-                                font.family: "Google Sans Flex"
-                                font.pixelSize: 12
-                                font.weight: Font.DemiBold
-                                color: root.use24Hour ? root.activePillFg : root.textSecondary
-                                Behavior on color { ColorAnimation { duration: 200 } }
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.use24Hour = true
-                            }
-                        }
+                    ToggleButton {
+                        x: 43
+                        y: 3
+                        width: 40
+                        height: 22
+                        text: "24h"
+                        checkable: false
+                        checked: root.use24Hour
+                        activeColor: root.activePillBg
+                        inactiveColor: root.pillBg
+                        activeTextColor: root.activePillFg
+                        inactiveTextColor: root.textSecondary
+                        textFont: Qt.font({ family: "Google Sans Flex", pixelSize: 12, weight: Font.DemiBold })
+                        onClicked: root.use24Hour = true
                     }
                 }
             }
 
             Item { Layout.fillHeight: true }
 
-            Text {
+            StyledDisplay {
                 id: timeLabel
                 Layout.alignment: Qt.AlignLeft
                 text: root.formattedTime
@@ -205,7 +173,7 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 160 } }
             }
 
-            Text {
+            StyledCaption {
                 Layout.alignment: Qt.AlignLeft
                 text: root.formattedDate
                 color: root.textSecondary

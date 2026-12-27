@@ -1,7 +1,8 @@
 import QtQuick
 import qs.Services as Services
 import qs.Settings.User as UserSettings
-import qs.Components.Controls
+import qs.Components.Core
+import qs.Components.Typography
 import qs.Components.Icons
 import qs.Modules.Bar
 import qs.Modules.Bar.Widgets

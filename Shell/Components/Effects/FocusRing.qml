@@ -1,5 +1,5 @@
 import QtQuick
-import qs.Components
+import qs.Components.Core
 
 // Keyboard focus outline.
 Rectangle {

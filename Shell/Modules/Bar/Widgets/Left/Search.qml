@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Components.Typography
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -57,7 +58,7 @@ Rectangle {
             smooth: true
         }
 
-        Text {
+        StyledLabel {
             text: "Search"
             font.family: "Google Sans Flex"
             font.pixelSize: 12

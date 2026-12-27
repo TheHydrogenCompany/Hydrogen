@@ -1,7 +1,8 @@
 import QtQuick
+import qs.Components.Typography
 import QtQuick.Layouts
 import Quickshell
-import qs.Components
+import qs.Components.Core
 import qs.Services
 
 Rectangle {
@@ -215,7 +216,7 @@ Column {
                 }
             }
 
-            Text {
+            StyledText {
                 anchors.centerIn: parent
                 visible: !appIconImg.visible
                 text: appName && appName !== "System" ? appName.charAt(0).toUpperCase() : "\ue7f4"
@@ -234,7 +235,7 @@ Column {
                 Layout.fillWidth: true
                 spacing: 8
 
-                Text {
+                StyledText {
                     text: root.summary
                     color: isUrgent ? Colors.error : Colors.on_surface
                     font.family: "Google Sans Flex"
@@ -244,7 +245,7 @@ Column {
                     Layout.fillWidth: true
                 }
 
-                Text {
+                StyledText {
                     text: "Now"
                     color: Colors.on_surface_variant
                     font.family: "Google Sans Flex"
@@ -252,7 +253,7 @@ Column {
                 }
             }
 
-            Text {
+            StyledText {
                 text: root.displayBody
                 color: Colors.on_surface_variant
                 font.family: "Google Sans Flex"
@@ -287,7 +288,7 @@ Column {
                 border.width: 1
                 border.color: Colors.outline_variant
 
-                Text {
+                StyledText {
                     id: actionLabelText
                     anchors.centerIn: parent
                     text: actionLabel

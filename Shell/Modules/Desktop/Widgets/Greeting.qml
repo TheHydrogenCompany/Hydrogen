@@ -1,8 +1,9 @@
 import QtQuick
+import qs.Components.Typography
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import qs.Components
+import qs.Components.Core
 import qs.Modules.Desktop
 
 Item {
@@ -141,7 +142,7 @@ Item {
                 anchors.verticalCenterOffset: 2
                 spacing: 3
 
-                Text {
+                StyledHeadline {
                     text: "Hi, " + root.profileName + "!"
                     color: Colors.on_surface
                     font.family: Variables.fontFamily
@@ -150,7 +151,7 @@ Item {
                     font.letterSpacing: -0.3
                 }
 
-                Text {
+                StyledTitle {
                     text: root.greeting
                     color: Colors.on_surface_variant
                     font.family: Variables.fontFamily
@@ -159,7 +160,7 @@ Item {
                     font.letterSpacing: -0.2
                 }
 
-                Text {
+                StyledCaption {
                     text: root.dateLabel
                     color: Colors.outline
                     font.family: Variables.fontFamily
