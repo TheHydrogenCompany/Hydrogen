@@ -595,8 +595,10 @@ Scope {
                                         }
 
                                         ColumnLayout {
+                                            Layout.fillWidth: true
                                             spacing: 0
                                             StyledText {
+                                                Layout.fillWidth: true
                                                 text: delegateRoot.modelData.name || "App"
                                                 color: win.cText
                                                 font.family: "Google Sans Flex"
@@ -605,8 +607,10 @@ Scope {
                                                 elide: Text.ElideRight
                                             }
                                             StyledText {
-                                                visible: (delegateRoot.modelData.comment || "").length > 0
-                                                text: delegateRoot.modelData.comment || ""
+                                                Layout.fillWidth: true
+                                                visible: true
+                                                opacity: (delegateRoot.modelData.comment || "").length > 0 ? 1 : 0
+                                                text: (delegateRoot.modelData.comment && delegateRoot.modelData.comment.length > 0) ? delegateRoot.modelData.comment : " "
                                                 color: win.cSubText
                                                 font.family: "Google Sans Flex"
                                                 font.pixelSize: 12
@@ -930,16 +934,22 @@ Scope {
                         color: win.cSearch
 
                         RowLayout {
-                            anchors { fill: parent; leftMargin: 14; rightMargin: 12 }
-                            spacing: 10
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 14 }
+                            spacing: 15
 
-                            StyledText {
-                                text: launcherScope.activeTab === "Emojis" ? "sticker"
-                                    : (launcherScope.activeTab === "Clipboard" ? "content_paste" : "search")
-                                color: win.cAccent
-                                font.family: "Material Symbols Rounded"
-                                font.pixelSize: 18
-                                verticalAlignment: Text.AlignVCenter
+                            Item {
+                                Layout.preferredWidth: win.iconSize
+                                Layout.preferredHeight: win.iconSize
+
+                                StyledText {
+                                    anchors.centerIn: parent
+                                    text: launcherScope.activeTab === "Emojis" ? "sticker"
+                                        : (launcherScope.activeTab === "Clipboard" ? "content_paste" : "search")
+                                    color: win.cAccent
+                                    font.family: "Material Symbols Rounded"
+                                    font.pixelSize: 18
+                                    verticalAlignment: Text.AlignVCenter
+                                }
                             }
 
                             TextInput {
