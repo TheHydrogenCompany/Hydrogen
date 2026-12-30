@@ -13,13 +13,22 @@ Scope {
     id: launcherScope
 
     property bool isOpen: false
+    property bool isClosing: false
     property real cardOpacity: 0.0
     property real cardScale: 0.96
     property bool showFavouritesView: false
+    property string activeTab: "Applications"
 
-    function open() { isOpen = true }
+    function open() {
+        isClosing = false
+        activeTab = "Applications"
+        isOpen = true
+    }
     function close() { isOpen = false }
-    function toggle() { isOpen = !isOpen }
+    function toggle() {
+        if (isOpen) close()
+        else open()
+    }
 
     GlobalShortcut {
         name: "launcher"
@@ -40,12 +49,38 @@ Scope {
             property int selectedIndex: 0
             property var allApps: []
             property var pinnedNames: []
+            property var emojis: []
+            property bool emojiLoading: false
+            property int focusAttempts: 0
+
+            readonly property int currentTabIndex: {
+                if (launcherScope.activeTab === "Emojis") return 1
+                if (launcherScope.activeTab === "Clipboard") return 2
+                return 0
+            }
 
             // Sizing matched to the reference layout
             readonly property int cardWidth: 480
             readonly property int rowHeight: 46
-            readonly property int maxRows: 9
+            readonly property int maxRows: 8
             readonly property int iconSize: 24
+
+            // Dock geometry used as the morph origin and bottom anchor.
+            readonly property var dockRef: IPC.dock
+            readonly property real dockWidth: (dockRef && dockRef.morphWidth > 0) ? dockRef.morphWidth : cardWidth
+            readonly property real dockHeight: (dockRef && dockRef.morphHeight > 0) ? dockRef.morphHeight : 52
+            readonly property real dockRadius: (dockRef && dockRef.morphRadius > 0) ? dockRef.morphRadius : 22
+            readonly property real dockBottomMargin: (dockRef && dockRef.morphBottomMargin >= 0) ? dockRef.morphBottomMargin : 14
+
+            // One progress value drives both directions of the dock <-> launcher morph.
+            property real morphProgress: 0.0
+            readonly property real cardCurrentWidth: dockWidth + (cardWidth - dockWidth) * morphProgress
+            readonly property real cardCurrentHeight: dockHeight + (cardHeight - dockHeight) * morphProgress
+            readonly property real cardCurrentRadius: dockRadius + (18 - dockRadius) * morphProgress
+            readonly property real contentOpacity: {
+                const t = Math.max(0, Math.min(1, (morphProgress - 0.18) / 0.82))
+                return t * t * (3 - 2 * t)
+            }
 
             // Palette: surface_container_lowest card, elevated search pill
             readonly property color cLowest: (Colors.surface_container_lowest !== undefined && Colors.surface_container_lowest !== null) ? Colors.surface_container_lowest : "#0b0b0c"
@@ -108,16 +143,108 @@ Scope {
             readonly property int visibleRows: Math.min(win.maxRows, win.filteredApps.length)
             readonly property int listHeight: visibleRows * win.rowHeight
             // Shrink/grow exactly with the visible rows so filtering never leaves a blank gap.
-            readonly property int cardHeight: listHeight + 104
+            readonly property var visibleItems: launcherScope.activeTab === "Emojis"
+                ? win.filteredEmojis
+                : (launcherScope.activeTab === "Clipboard" ? win.filteredClipboard : win.filteredApps)
+            readonly property int resultRows: launcherScope.activeTab === "Emojis"
+                ? Math.ceil(win.visibleItems.length / 6)
+                : win.visibleItems.length
+            readonly property int cardHeight: launcherScope.activeTab === "Clipboard"
+                ? 540
+                : Math.min(win.maxRows, win.resultRows) * win.rowHeight
+                    + (launcherScope.activeTab === "Emojis" ? 144 : 118)
 
-            function moveSelection(step) {
-                if (win.filteredApps.length === 0) return
-                const next = Math.max(0, Math.min(win.filteredApps.length - 1, win.selectedIndex + step))
+            readonly property var filteredEmojis: {
+                const q = win.query.trim().toLowerCase()
+                return win.emojis.filter(item => !q || String(item.label || "").toLowerCase().includes(q)
+                    || (item.tags || []).some(tag => String(tag).toLowerCase().includes(q)))
+            }
+
+            readonly property var filteredClipboard: {
+                const q = win.query.trim().toLowerCase()
+                return Clipboard.history.filter(item => !q || String(item.preview || "").toLowerCase().includes(q))
+            }
+
+            function loadEmojis() {
+                if (win.emojis.length || win.emojiLoading) return
+                win.emojiLoading = true
+                const request = new XMLHttpRequest()
+                request.open("GET", "https://cdn.jsdelivr.net/npm/emojibase-data@latest/en/data.json")
+                request.onreadystatechange = function() {
+                    if (request.readyState !== XMLHttpRequest.DONE) return
+                    win.emojiLoading = false
+                    if (request.status >= 200 && request.status < 300) {
+                        try { win.emojis = JSON.parse(request.responseText) } catch (e) { win.emojis = [] }
+                    }
+                }
+                request.send()
+            }
+
+            function emojiCharacter(item) {
+                if (!item) return ""
+                if (item.emoji) return String(item.emoji)
+                if (item.unicode) return String(item.unicode)
+                if (!item.hexcode) return ""
+                try {
+                    return String.fromCodePoint.apply(null, String(item.hexcode).split("-").map(code => parseInt(code, 16)))
+                } catch (e) {
+                    return ""
+                }
+            }
+
+            function moveSelection(step, columns) {
+                if (win.visibleItems.length === 0) return
+                const amount = launcherScope.activeTab === "Emojis" ? step * (columns || 1) : step
+                const next = Math.max(0, Math.min(win.visibleItems.length - 1, win.selectedIndex + amount))
                 win.selectedIndex = next
-                appList.positionViewAtIndex(next, ListView.Contain)
+                if (launcherScope.activeTab === "Applications") appList.positionViewAtIndex(next, ListView.Contain)
+                else if (launcherScope.activeTab === "Emojis") emojiList.positionViewAtIndex(next, ListView.Contain)
+                else clipboardList.positionViewAtIndex(next, ListView.Contain)
+            }
+
+            function cycleTab(forward) {
+                const tabs = ["Applications", "Emojis", "Clipboard"]
+                const current = Math.max(0, tabs.indexOf(launcherScope.activeTab))
+                const step = forward ? 1 : -1
+                launcherScope.activeTab = tabs[(current + step + tabs.length) % tabs.length]
+                win.selectedIndex = 0
+                if (launcherScope.activeTab === "Emojis") win.loadEmojis()
+                if (launcherScope.activeTab === "Clipboard") Clipboard.refresh()
+            }
+
+            function handleSearchText(text) {
+                const match = String(text).match(/^>(emoji|emojis|clip|clipboard)(?:\s+(.*))?$/i)
+                if (match) {
+                    const nextTab = match[1].toLowerCase().startsWith("clip") ? "Clipboard" : "Emojis"
+                    launcherScope.activeTab = nextTab
+                    win.selectedIndex = 0
+                    win.query = match[2] || ""
+                    searchInput.text = win.query
+                    if (nextTab === "Emojis") win.loadEmojis()
+                    else Clipboard.refresh()
+                    return
+                }
+                win.query = text
+                win.selectedIndex = 0
             }
 
             function activateSelection() {
+                if (launcherScope.activeTab === "Emojis") {
+                    const emoji = win.filteredEmojis[win.selectedIndex]
+                    if (emoji) {
+                        Quickshell.execDetached(["wl-copy", win.emojiCharacter(emoji)])
+                        launcherScope.close()
+                    }
+                    return
+                }
+                if (launcherScope.activeTab === "Clipboard") {
+                    const item = win.filteredClipboard[win.selectedIndex]
+                    if (item) {
+                        Clipboard.copyItem(item.id, item.mimeType)
+                        launcherScope.close()
+                    }
+                    return
+                }
                 const item = win.filteredApps[win.selectedIndex]
                 if (item) win.launchApp(item)
             }
@@ -216,7 +343,7 @@ Scope {
                 }
             }
 
-            visible: (launcherScope.isOpen || card.opacity > 0.01) && isActiveScreen
+            visible: (launcherScope.isOpen || launcherScope.isClosing || card.opacity > 0.01) && isActiveScreen
             anchors { top: true; bottom: true; left: true; right: true }
             margins { top: 0; bottom: 0; left: 0; right: 0 }
             color: "transparent"
@@ -227,11 +354,18 @@ Scope {
 
             Timer {
                 id: focusTimer
-                interval: 25
-                repeat: false
+                interval: 30
+                repeat: true
+                running: launcherScope.isOpen && win.focusAttempts > 0 && !searchInput.activeFocus
                 onTriggered: {
-                    searchInput.text = win.query
+                    if (!launcherScope.isOpen) {
+                        win.focusAttempts = 0
+                        return
+                    }
+                    win.focusAttempts--
                     searchInput.forceActiveFocus(Qt.PopupFocusReason)
+                    if (searchInput.activeFocus)
+                        win.focusAttempts = 0
                 }
             }
 
@@ -240,43 +374,67 @@ Scope {
                 function onIsOpenChanged() {
                     if (launcherScope.isOpen && win.isActiveScreen) {
                         win.syncApps()
+                        launcherScope.activeTab = "Applications"
+                        win.selectedIndex = 0
+                        if (launcherScope.activeTab === "Emojis") win.loadEmojis()
+                        if (launcherScope.activeTab === "Clipboard") Clipboard.refresh()
                         win.query = ""
                         win.selectedIndex = 0
-                        cardAnim.stop()
-                        cardAnim.fromOpacity = card.opacity
-                        cardAnim.toOpacity = 1.0
-                        cardAnim.fromScale = card.scale
-                        cardAnim.toScale = 1.0
-                        cardAnim.fromY = cardTranslate.y
-                        cardAnim.toY = 0
-                        cardAnim.start()
+                        Qt.callLater(() => {
+                            appList.contentY = appList.originY
+                            emojiList.contentY = emojiList.originY
+                            clipboardList.contentY = clipboardList.originY
+                        })
+                        closeMorphAnim.stop()
+                        openMorphAnim.stop()
+                        win.morphProgress = 0.0
+                        card.opacity = 1.0
+                        openMorphAnim.start()
+                        searchInput.text = win.query
+                        win.focusAttempts = 30
                         focusTimer.restart()
                     } else {
-                        cardAnim.stop()
-                        cardAnim.fromOpacity = card.opacity
-                        cardAnim.toOpacity = 0.0
-                        cardAnim.fromScale = card.scale
-                        cardAnim.toScale = 0.96
-                        cardAnim.fromY = cardTranslate.y
-                        cardAnim.toY = 14
-                        cardAnim.start()
                         win.query = ""
+                        win.focusAttempts = 0
+                        openMorphAnim.stop()
+                        if (card.opacity > 0.001) {
+                            openMorphAnim.stop()
+                            launcherScope.isClosing = true
+                            closeMorphAnim.from = win.morphProgress
+                            closeMorphAnim.restart()
+                        }
                     }
                 }
             }
 
-            ParallelAnimation {
-                id: cardAnim
-                property real fromOpacity: 0.0
-                property real toOpacity: 1.0
-                property real fromScale: 0.96
-                property real toScale: 1.0
-                property real fromY: 14
-                property real toY: 0
+            NumberAnimation {
+                id: openMorphAnim
+                target: win
+                property: "morphProgress"
+                to: 1.0
+                duration: 320
+                easing.type: Easing.OutCubic
 
-                NumberAnimation { target: card; property: "opacity"; from: cardAnim.fromOpacity; to: cardAnim.toOpacity; duration: 190; easing.type: Easing.OutCubic }
-                NumberAnimation { target: card; property: "scale"; from: cardAnim.fromScale; to: cardAnim.toScale; duration: 230; easing.type: Easing.OutQuint }
-                NumberAnimation { target: cardTranslate; property: "y"; from: cardAnim.fromY; to: cardAnim.toY; duration: 230; easing.type: Easing.OutQuint }
+                onFinished: {
+                    if (launcherScope.isOpen)
+                        win.morphProgress = 1.0
+                }
+            }
+
+            NumberAnimation {
+                id: closeMorphAnim
+                target: win
+                property: "morphProgress"
+                to: 0.0
+                duration: 280
+                easing.type: Easing.OutCubic
+
+                onFinished: {
+                    if (!launcherScope.isOpen) {
+                        card.opacity = 0.0
+                        launcherScope.isClosing = false
+                    }
+                }
             }
 
             HyprlandFocusGrab {
@@ -295,44 +453,23 @@ Scope {
                 }
             }
 
-            readonly property bool hasBarAnchor: IPC.launcherAnchorX >= 0 && IPC.launcherAnchorY >= 0
-
             Rectangle {
                 id: card
-                width: win.cardWidth
-                height: win.cardHeight
-                x: {
-                    if (win.hasBarAnchor) {
-                        const targetX = IPC.launcherAnchorX
-                        return Math.max(8, Math.min(parent.width - width - 8, targetX))
-                    }
-                    return Math.round((parent.width - width) / 2)
-                }
-                y: {
-                    if (win.hasBarAnchor) {
-                        const targetY = IPC.launcherAnchorY + 12
-                        return Math.max(8, Math.min(parent.height - height - 8, targetY))
-                    }
-                    return Math.round((parent.height - height) / 2)
-                }
-                radius: 18
+                width: win.cardCurrentWidth
+                height: win.cardCurrentHeight
+                x: Math.round((parent.width - width) / 2)
+                y: Math.round(parent.height - win.dockBottomMargin - height)
+                radius: win.cardCurrentRadius
                 color: win.cLowest
                 border.width: 1
                 border.color: Qt.alpha(win.cFocusOutline, 0.35)
                 clip: true
+                opacity: 0
+                scale: 1
 
                 Behavior on height {
-                    NumberAnimation {
-                        duration: 190
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                opacity: launcherScope.cardOpacity
-                scale: launcherScope.cardScale
-                transform: Translate {
-                    id: cardTranslate
-                    y: 14
+                    enabled: win.morphProgress >= 0.999
+                    NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
                 }
 
                 ColumnLayout {
@@ -344,8 +481,448 @@ Scope {
                         bottomMargin: 12
                     }
                     spacing: 10
+                    opacity: win.contentOpacity
 
-                    // Search pill sits at the top of the card.
+
+
+
+
+
+
+
+
+
+
+                    Item {
+                        id: tabStack
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        clip: true
+
+                        Item {
+                            id: appsLayer
+                            anchors.fill: parent
+                            readonly property int tabOrder: 0
+                            readonly property bool active: win.currentTabIndex === tabOrder
+                            visible: active || opacity > 0.001
+                            enabled: active
+                            opacity: active ? 1 : 0
+                            x: active ? 0 : (tabOrder > win.currentTabIndex ? 24 : -24)
+                            z: active ? 2 : 1
+                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
+                            ListView {
+                                id: appList
+                                clip: true
+                                flickableDirection: Flickable.VerticalFlick
+                                anchors.fill: parent
+                                model: win.filteredApps
+                                currentIndex: Math.min(win.selectedIndex, count - 1)
+                                highlightFollowsCurrentItem: false
+                                highlight: Rectangle {
+                                    width: appList.width
+                                    height: appList.currentItem ? appList.currentItem.height : win.rowHeight
+                                    y: appList.currentItem ? appList.currentItem.y : 0
+                                    radius: 7
+                                    color: Qt.rgba(win.cText.r, win.cText.g, win.cText.b, 0.12)
+                                    Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                }
+                                spacing: 0
+                                boundsBehavior: Flickable.StopAtBounds
+                                flickDeceleration: 1800
+                                maximumFlickVelocity: 1900
+                                NumberAnimation {
+                                    id: appWheelScroll
+                                    target: appList
+                                    property: "contentY"
+                                    duration: 230
+                                    easing.type: Easing.OutCubic
+                                }
+                                WheelHandler {
+                                    onWheel: event => {
+                                        const maxY = Math.max(appList.originY, appList.contentHeight - appList.height)
+                                        const baseY = appWheelScroll.running ? appWheelScroll.to : appList.contentY
+                                        appWheelScroll.stop()
+                                        appWheelScroll.from = appList.contentY
+                                        appWheelScroll.to = Math.max(appList.originY, Math.min(maxY, baseY - event.angleDelta.y * 0.45))
+                                        appWheelScroll.start()
+                                        event.accepted = true
+                                    }
+                                }
+
+                                delegate: Rectangle {
+                                    id: delegateRoot
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool selected: index === win.selectedIndex
+
+                                    width: appList.width
+                                    height: win.rowHeight
+                                    radius: 7
+                                    color: "transparent"
+
+                                    RowLayout {
+                                        anchors { fill: parent; leftMargin: 12; rightMargin: 14 }
+                                        spacing: 15
+
+                                        Item {
+                                            Layout.preferredWidth: win.iconSize
+                                            Layout.preferredHeight: win.iconSize
+                                            Image {
+                                                id: appIcon
+                                                anchors.fill: parent
+                                                source: win.iconFor(delegateRoot.modelData)
+                                                sourceSize: Qt.size(win.iconSize, win.iconSize)
+                                                smooth: true
+                                                asynchronous: true
+                                                visible: status === Image.Ready
+                                            }
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: 6
+                                                visible: appIcon.status !== Image.Ready
+                                                color: win.cSearch
+                                                StyledText {
+                                                    anchors.centerIn: parent
+                                                    text: (delegateRoot.modelData.name || "?").charAt(0).toUpperCase()
+                                                    color: win.cText
+                                                    font.family: "Google Sans Flex"
+                                                    font.pixelSize: 11
+                                                    font.weight: Font.DemiBold
+                                                }
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            spacing: 0
+                                            StyledText {
+                                                text: delegateRoot.modelData.name || "App"
+                                                color: win.cText
+                                                font.family: "Google Sans Flex"
+                                                font.pixelSize: 14
+                                                font.weight: Font.Medium
+                                                elide: Text.ElideRight
+                                            }
+                                            StyledText {
+                                                visible: (delegateRoot.modelData.comment || "").length > 0
+                                                text: delegateRoot.modelData.comment || ""
+                                                color: win.cSubText
+                                                font.family: "Google Sans Flex"
+                                                font.pixelSize: 12
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: {
+                                            // Hover selection must not fight the scroll position.
+                                            if (!appList.moving && !appList.flicking)
+                                                win.selectedIndex = delegateRoot.index
+                                        }
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) win.togglePin(delegateRoot.modelData)
+                                            else win.launchApp(delegateRoot.modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: emojisLayer
+                            anchors.fill: parent
+                            readonly property int tabOrder: 1
+                            readonly property bool active: win.currentTabIndex === tabOrder
+                            visible: active || opacity > 0.001
+                            enabled: active
+                            opacity: active ? 1 : 0
+                            x: active ? 0 : (tabOrder > win.currentTabIndex ? 24 : -24)
+                            z: active ? 2 : 1
+                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
+                            RowLayout {
+                                id: emojiHeader
+                                height: 30
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    top: parent.top
+                                }
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: "Emojis"
+                                    color: win.cText
+                                    font.family: "Google Sans Flex"
+                                    font.pixelSize: 16
+                                    font.weight: Font.Medium
+                                }
+                            }
+
+                            GridView {
+                                id: emojiList
+                                clip: true
+                                flickableDirection: Flickable.VerticalFlick
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    top: emojiHeader.bottom
+                                    bottom: parent.bottom
+                                    topMargin: 10
+                                }
+                                model: win.filteredEmojis
+                                currentIndex: Math.min(win.selectedIndex, count - 1)
+                                highlightFollowsCurrentItem: false
+                                highlight: Rectangle {
+                                    width: emojiList.cellWidth
+                                    height: emojiList.currentItem ? emojiList.currentItem.height : win.rowHeight
+                                    y: emojiList.currentItem ? emojiList.currentItem.y : 0
+                                    x: emojiList.currentItem ? emojiList.currentItem.x : 0
+                                    radius: 7
+                                    color: Qt.rgba(win.cText.r, win.cText.g, win.cText.b, 0.12)
+                                    Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                }
+                                boundsBehavior: Flickable.StopAtBounds
+                                cellWidth: width / 6
+                                cellHeight: win.rowHeight
+                                flickDeceleration: 1800
+                                maximumFlickVelocity: 1900
+                                NumberAnimation {
+                                    id: emojiWheelScroll
+                                    target: emojiList
+                                    property: "contentY"
+                                    duration: 230
+                                    easing.type: Easing.OutCubic
+                                }
+                                WheelHandler {
+                                    onWheel: event => {
+                                        const maxY = Math.max(emojiList.originY, emojiList.contentHeight - emojiList.height)
+                                        const baseY = emojiWheelScroll.running ? emojiWheelScroll.to : emojiList.contentY
+                                        emojiWheelScroll.stop()
+                                        emojiWheelScroll.from = emojiList.contentY
+                                        emojiWheelScroll.to = Math.max(emojiList.originY, Math.min(maxY, baseY - event.angleDelta.y * 0.45))
+                                        emojiWheelScroll.start()
+                                        event.accepted = true
+                                    }
+                                }
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    width: emojiList.cellWidth
+                                    height: emojiList.cellHeight
+                                    radius: 7
+                                    color: "transparent"
+                                    StyledText {
+                                        anchors.centerIn: parent
+                                        text: win.emojiCharacter(modelData)
+                                        font.family: "Noto Color Emoji"
+                                        font.pixelSize: 25
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: win.selectedIndex = index
+                                        onClicked: {
+                                            win.selectedIndex = index
+                                            Quickshell.execDetached(["wl-copy", win.emojiCharacter(modelData)])
+                                            launcherScope.close()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            id: clipboardLayer
+                            anchors.fill: parent
+                            readonly property int tabOrder: 2
+                            readonly property bool active: win.currentTabIndex === tabOrder
+                            visible: active || opacity > 0.001
+                            enabled: active
+                            opacity: active ? 1 : 0
+                            x: active ? 0 : (tabOrder > win.currentTabIndex ? 24 : -24)
+                            z: active ? 2 : 1
+                            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
+                            RowLayout {
+                                id: clipboardHeader
+                                height: 34
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    top: parent.top
+                                }
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: "Clipboard"
+                                    color: win.cText
+                                    font.family: "Google Sans Flex"
+                                    font.pixelSize: 14
+                                    font.weight: Font.Medium
+                                }
+                                Rectangle {
+                                    implicitWidth: clearAllLabel.implicitWidth + 14
+                                    implicitHeight: 26
+                                    radius: 13
+                                    color: clearAllMouse.containsMouse ? win.cSelected : "transparent"
+                                    StyledText {
+                                        id: clearAllLabel
+                                        anchors.centerIn: parent
+                                        text: "Clear All"
+                                        color: win.cSubText
+                                        font.family: "Google Sans Flex"
+                                        font.pixelSize: 11
+                                    }
+                                    MouseArea {
+                                        id: clearAllMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Clipboard.clearHistory()
+                                    }
+                                }
+                            }
+
+                            ListView {
+                                id: clipboardList
+                                clip: true
+                                flickableDirection: Flickable.VerticalFlick
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    top: clipboardHeader.bottom
+                                    bottom: parent.bottom
+                                    topMargin: 10
+                                }
+                                model: win.filteredClipboard
+                                currentIndex: Math.min(win.selectedIndex, count - 1)
+                                footerPositioning: ListView.OverlayFooter
+                                footer: Item {
+                                    width: clipboardList.width
+                                    height: win.filteredClipboard.length === 0 ? clipboardList.height : 0
+                                    visible: win.filteredClipboard.length === 0
+                                    StyledText {
+                                        anchors.centerIn: parent
+                                        text: win.query.length > 0 ? "No clipboard matches" : "Clipboard is empty"
+                                        color: win.cSubText
+                                        font.family: "Google Sans Flex"
+                                        font.pixelSize: 14
+                                    }
+                                }
+                                highlightFollowsCurrentItem: false
+                                highlight: Rectangle {
+                                    width: clipboardList.width
+                                    height: clipboardList.currentItem ? clipboardList.currentItem.height : win.rowHeight
+                                    y: clipboardList.currentItem ? clipboardList.currentItem.y : 0
+                                    radius: 9
+                                    color: win.cSelected
+                                    Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                }
+                                boundsBehavior: Flickable.StopAtBounds
+                                flickDeceleration: 1800
+                                maximumFlickVelocity: 1900
+                                NumberAnimation {
+                                    id: clipboardWheelScroll
+                                    target: clipboardList
+                                    property: "contentY"
+                                    duration: 230
+                                    easing.type: Easing.OutCubic
+                                }
+                                WheelHandler {
+                                    onWheel: event => {
+                                        const maxY = Math.max(clipboardList.originY, clipboardList.contentHeight - clipboardList.height)
+                                        const baseY = clipboardWheelScroll.running ? clipboardWheelScroll.to : clipboardList.contentY
+                                        clipboardWheelScroll.stop()
+                                        clipboardWheelScroll.from = clipboardList.contentY
+                                        clipboardWheelScroll.to = Math.max(clipboardList.originY, Math.min(maxY, baseY - event.angleDelta.y * 0.45))
+                                        clipboardWheelScroll.start()
+                                        event.accepted = true
+                                    }
+                                }
+                                delegate: Rectangle {
+                                    required property var modelData
+                                    required property int index
+                                    width: clipboardList.width
+                                    height: modelData.isImage ? 154 : win.rowHeight
+                                    radius: 9
+                                    color: "transparent"
+                                    Image {
+                                        visible: modelData.isImage === true
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.leftMargin: 10
+                                        anchors.topMargin: 8
+                                        anchors.bottomMargin: 8
+                                        anchors.rightMargin: 42
+                                        width: parent.width - 52
+                                        source: modelData.previewPath ? "file://" + modelData.previewPath : ""
+                                        sourceSize: Qt.size(width, height)
+                                        fillMode: Image.PreserveAspectFit
+                                        asynchronous: true
+                                    }
+                                    StyledText {
+                                        visible: modelData.isImage !== true
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 44
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: modelData.preview || ""
+                                        color: win.cText
+                                        font.family: "Google Sans Flex"
+                                        font.pixelSize: 13
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: win.selectedIndex = index
+                                        onClicked: {
+                                            win.selectedIndex = index
+                                            Clipboard.copyItem(modelData.id, modelData.mimeType)
+                                            launcherScope.close()
+                                        }
+                                    }
+                                    Rectangle {
+                                        width: 28
+                                        height: 28
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
+                                        anchors.rightMargin: 8
+                                        anchors.topMargin: 8
+                                        radius: 7
+                                        color: "transparent"
+                                        z: 2
+                                        StyledText {
+                                            anchors.centerIn: parent
+                                            text: "delete_outline"
+                                            color: win.cSubText
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 17
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: Clipboard.deleteItem(modelData.id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Search field stays at the bottom of the active view.
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
@@ -357,10 +934,11 @@ Scope {
                             spacing: 10
 
                             StyledText {
-                                text: ""
+                                text: launcherScope.activeTab === "Emojis" ? "sticker"
+                                    : (launcherScope.activeTab === "Clipboard" ? "content_paste" : "search")
                                 color: win.cAccent
-                                font.family: "Symbols Nerd Font"
-                                font.pixelSize: 14
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 18
                                 verticalAlignment: Text.AlignVCenter
                             }
 
@@ -374,16 +952,28 @@ Scope {
                                 font.pixelSize: 14
                                 clip: true
                                 onTextEdited: {
-                                    win.query = text
-                                    win.selectedIndex = 0
+                                    win.handleSearchText(text)
                                 }
-                                Keys.onEscapePressed: launcherScope.close()
-                                Keys.onDownPressed: win.moveSelection(1)
-                                Keys.onUpPressed: win.moveSelection(-1)
-                                Keys.onTabPressed: {
-                                    launcherScope.showFavouritesView = !launcherScope.showFavouritesView
-                                    win.selectedIndex = 0
+                                Keys.onEscapePressed: {
+                                    if (launcherScope.activeTab !== "Applications") {
+                                        launcherScope.activeTab = "Applications"
+                                        win.query = ""
+                                        win.selectedIndex = 0
+                                        searchInput.text = ""
+                                    } else {
+                                        launcherScope.close()
+                                    }
                                 }
+                                Keys.onDownPressed: win.moveSelection(1, 6)
+                                Keys.onUpPressed: win.moveSelection(-1, 6)
+                                Keys.onRightPressed: {
+                                    if (launcherScope.activeTab === "Emojis") win.moveSelection(1)
+                                }
+                                Keys.onLeftPressed: {
+                                    if (launcherScope.activeTab === "Emojis") win.moveSelection(-1)
+                                }
+                                Keys.onTabPressed: win.cycleTab(true)
+                                Keys.onBacktabPressed: win.cycleTab(false)
                                 Keys.onReturnPressed: win.activateSelection()
                                 Keys.onEnterPressed: win.activateSelection()
 
@@ -391,7 +981,8 @@ Scope {
                                     id: searchPlaceholder
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: searchInput.text.length === 0
-                                    text: "Search applications..."
+                                    text: launcherScope.activeTab === "Emojis" ? "Search Emojis.."
+                                        : (launcherScope.activeTab === "Clipboard" ? "Search Clipboard.." : "Search applications...")
                                     color: win.cSubText
                                     font.family: "Google Sans Flex"
                                     font.pixelSize: 14
@@ -400,7 +991,7 @@ Scope {
                         }
                     }
 
-                    // Compact control hints sit directly below the search pill.
+                    // Keyboard controls stay below the result list.
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignHCenter
@@ -428,7 +1019,7 @@ Scope {
                                 implicitHeight: 18
                                 StyledText { anchors.centerIn: parent; text: "Enter"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
                             }
-                            StyledText { text: "Open"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
+                    StyledText { text: launcherScope.activeTab === "Applications" ? "Open" : "Copy"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
                         }
 
                         RowLayout {
@@ -440,103 +1031,11 @@ Scope {
                                 implicitHeight: 18
                                 StyledText { anchors.centerIn: parent; text: "Tab"; color: win.cText; font.pixelSize: 10; font.family: "Noto Sans Mono" }
                             }
-                            StyledText { text: "Switch View"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
+                            StyledText { text: "Switch Tab"; color: win.cSubText; font.pixelSize: 11; font.family: "Google Sans Flex" }
                         }
                     }
 
-                    ListView {
-                        id: appList
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        clip: true
-                        model: win.filteredApps
-                        spacing: 0
-                        boundsBehavior: Flickable.StopAtBounds
 
-                        delegate: Rectangle {
-                            id: delegateRoot
-                            required property var modelData
-                            required property int index
-                            readonly property bool selected: index === win.selectedIndex
-
-                            width: appList.width
-                            height: win.rowHeight
-                            radius: 7
-                            color: delegateRoot.selected ? win.cSelected : "transparent"
-
-                            RowLayout {
-                                anchors { fill: parent; leftMargin: 12; rightMargin: 14 }
-                                spacing: 15
-
-                                Item {
-                                    Layout.preferredWidth: win.iconSize
-                                    Layout.preferredHeight: win.iconSize
-                                    Image {
-                                        id: appIcon
-                                        anchors.fill: parent
-                                        source: win.iconFor(delegateRoot.modelData)
-                                        sourceSize: Qt.size(win.iconSize, win.iconSize)
-                                        smooth: true
-                                        asynchronous: true
-                                        visible: status === Image.Ready
-                                    }
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 6
-                                        visible: appIcon.status !== Image.Ready
-                                        color: win.cSearch
-                                        StyledText {
-                                            anchors.centerIn: parent
-                                            text: (delegateRoot.modelData.name || "?").charAt(0).toUpperCase()
-                                            color: win.cText
-                                            font.family: "Google Sans Flex"
-                                            font.pixelSize: 11
-                                            font.weight: Font.DemiBold
-                                        }
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 0
-                                    StyledText {
-                                        Layout.fillWidth: true
-                                        text: delegateRoot.modelData.name || "App"
-                                        color: win.cText
-                                        font.family: "Google Sans Flex"
-                                        font.pixelSize: 14
-                                        font.weight: Font.Medium
-                                        elide: Text.ElideRight
-                                    }
-                                    StyledText {
-                                        Layout.fillWidth: true
-                                        visible: (delegateRoot.modelData.comment || "").length > 0
-                                        text: delegateRoot.modelData.comment || ""
-                                        color: win.cSubText
-                                        font.family: "Google Sans Flex"
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: {
-                                    // Hover selection must not fight the scroll position.
-                                    if (!appList.moving && !appList.flicking)
-                                        win.selectedIndex = delegateRoot.index
-                                }
-                                onClicked: (mouse) => {
-                                    if (mouse.button === Qt.RightButton) win.togglePin(delegateRoot.modelData)
-                                    else win.launchApp(delegateRoot.modelData)
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }

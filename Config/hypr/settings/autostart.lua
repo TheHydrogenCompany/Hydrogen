@@ -6,15 +6,14 @@ end
 
 local home = os.getenv("HOME") or "/home/sparsha"
 local launcher = home .. "/.config/hypr/scripts/autostart.sh"
+local cursor_theme = shQuote(variables.cursorTheme or "Bibata-Modern-Ice")
+local cursor_size = tostring(variables.cursorSize or 20)
 
 hl.on("hyprland.start", function()
-	-- Cursors (safe to apply immediately)
-	hl.exec_cmd("hyprctl setcursor " .. variables.cursorTheme .. " " .. variables.cursorSize)
-	hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme " .. variables.cursorTheme)
-	hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-size " .. variables.cursorSize)
-
-	-- Run the login launcher from a file so shell operators, variables and quotes
-	-- are not re-parsed by an outer `sh -c` wrapper. Detach it so login never waits
-	-- for the daemon reset, IPC polling, or session helpers.
-	hl.exec_cmd("setsid -f sh " .. shQuote(launcher))
+	-- Let Hyprland settle after login, then run Bluetooth/utils, wallpaper,
+	-- Matugen colors + cursor, and Quickshell in order.
+	local startup = "sleep 1.5 && CURSOR_THEME=" .. cursor_theme
+		.. " CURSOR_SIZE=" .. cursor_size
+		.. " . " .. shQuote(launcher)
+	hl.exec_cmd("setsid -f sh -c " .. shQuote(startup))
 end)

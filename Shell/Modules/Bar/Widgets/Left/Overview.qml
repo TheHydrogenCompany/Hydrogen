@@ -15,7 +15,7 @@ Item {
         anchors.centerIn: parent
         width: root.iconSize
         height: root.iconSize
-        source: Qt.resolvedUrl("../../../../Assets/Custom/overview.svg")
+        source: Qt.resolvedUrl("../../../../Assets/Icons/Hydrogen/overview.svg")
         sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
         fillMode: Image.PreserveAspectFit
         smooth: true

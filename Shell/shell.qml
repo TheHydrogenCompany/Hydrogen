@@ -1,15 +1,18 @@
-//@ pragma IconTheme WhiteSur-dark
+//@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
+//@ pragma DropExpensiveFonts
+//@ pragma DefaultEnv QS_NO_RELOAD_POPUP=1
+//@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
 
 import QtQuick
 import Quickshell
 import qs.Services
 import qs.Modules.Bar
-import qs.Modules.Desktop as DesktopMod
 import qs.Modules.Osd
 import qs.Modules.Notifications
 import qs.Modules.Shell
 import qs.Modules.Menus.AppLauncher
 import qs.Modules.Menus.Overview
+import qs.Modules.Dock
 
 // Shell entry point.
 ShellRoot {
@@ -17,16 +20,17 @@ ShellRoot {
     Component.onCompleted: {
         IPC.launcher = appLauncher;
         IPC.overview = overviewMenu;
+        IPC.dock = dock;
     }
     
     Bar {
         visible: startupCeremony.shellUiVisible
         onToggleOverview: overviewMenu.toggle()
     }
-    DesktopMod.Widgets {
-        visible: startupCeremony.shellUiVisible
+    Dock {
+        id: dock
+        active: startupCeremony.shellUiVisible
     }
-
     readonly property string fontDir: "file://" + Quickshell.shellDir + "/Assets/Fonts/"
 
     FontLoader { id: googleSansFlex; source: shell.fontDir + "GoogleSansFlexVariable.ttf" }

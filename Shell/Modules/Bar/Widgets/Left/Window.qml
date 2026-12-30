@@ -93,7 +93,8 @@ Pill {
     padding: Variables.pillPadding
     radius: Variables.pillRadius
     color: Colors.surface_container_lowest
-    implicitWidth: Math.min(contentRow.implicitWidth + Variables.windowPillWidthExtra, Variables.windowMaxWidth)
+    // Keep the pill geometry fixed; changing workspace/app labels can have different glyph widths.
+    implicitWidth: Variables.windowMaxWidth
     implicitHeight: parent?.height ?? Variables.exclusiveZone
 
     Behavior on color { CAnim {} }
@@ -101,9 +102,11 @@ Pill {
     Row {
         id: contentRow
         anchors.centerIn: parent
+        width: parent.width - Variables.pillPadding * 2 - 6
         spacing: Positions.windowContentSpacing
 
         Item {
+            id: iconSlot
             width: Variables.windowIconSize
             height: Variables.windowIconSize
             anchors.verticalCenter: parent.verticalCenter
@@ -137,10 +140,12 @@ Pill {
         }
 
         Column {
+            width: Math.max(0, contentRow.width - iconSlot.width - contentRow.spacing)
             anchors.verticalCenter: parent.verticalCenter
             spacing: Positions.windowTextSpacing
 
             StyledText {
+                width: parent.width
                 text: windowPill.appName
                 font.pixelSize: Variables.windowTitleFontSize
                 font.weight: Font.DemiBold
@@ -150,6 +155,7 @@ Pill {
             }
 
             StyledText {
+                width: parent.width
                 text: windowPill.workspaceLabel
                 font.pixelSize: Variables.windowWorkspaceFontSize
                 font.weight: Font.Normal

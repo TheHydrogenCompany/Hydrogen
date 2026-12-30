@@ -1,3 +1,0 @@
-module qs.Components.Behaviour
-FadeBehavior 1.0 FadeBehavior.qml
-ScaleBehavior 1.0 ScaleBehavior.qml

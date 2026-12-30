@@ -3,7 +3,7 @@ import Qt5Compat.GraphicalEffects
 import qs.Components.Core
 import qs.Services
 
-// Material Symbols glyph, or an SVG override from Assets/Custom/.
+// Material Symbols glyph, or an SVG override from Assets/Icons/Hydrogen/.
 Item {
     id: root
 

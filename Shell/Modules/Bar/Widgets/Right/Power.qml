@@ -22,7 +22,7 @@ Item {
     Rectangle {
         id: capsule
         anchors.centerIn: parent
-        radius: height / 2
+        radius: Variables.pillRadius
         implicitWidth: row.implicitWidth + root.pillPadding * 2
         implicitHeight: row.implicitHeight + root.pillPadding * 2
         color: Colors.surface_container_high
@@ -38,8 +38,10 @@ Item {
                 id: lockBtn
                 Layout.preferredWidth: root.buttonSize
                 Layout.preferredHeight: root.buttonSize
-                radius: height / 2
-                color: lockMouse.containsMouse ? Colors.primary : "transparent"
+                radius: Variables.iconButtonRadius
+                color: lockMouse.containsMouse ? Colors.primary : Colors.surface_container_high
+                border.width: lockMouse.containsMouse ? 1 : 0
+                border.color: Colors.outline_variant
 
                 Behavior on color { CAnim {} }
 
@@ -47,6 +49,7 @@ Item {
                     anchors.centerIn: parent
                     name: "lock"
                     size: root.iconSize
+                    weight: 700
                     color: lockMouse.containsMouse ? Colors.on_primary : Colors.primary
                 }
 
@@ -66,8 +69,10 @@ Item {
                 id: powerBtn
                 Layout.preferredWidth: root.buttonSize
                 Layout.preferredHeight: root.buttonSize
-                radius: height / 2
+                radius: Variables.iconButtonRadius
                 color: powerMouse.containsMouse ? Colors.primary : "transparent"
+                border.width: powerMouse.containsMouse ? 1 : 0
+                border.color: Colors.outline_variant
 
                 Behavior on color { CAnim {} }
 
@@ -75,6 +80,7 @@ Item {
                     anchors.centerIn: parent
                     name: "power_settings_new"
                     size: root.iconSize
+                    weight: 700
                     color: powerMouse.containsMouse ? Colors.on_primary : Colors.primary
                 }
 

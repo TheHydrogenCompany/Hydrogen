@@ -2,7 +2,6 @@ import QtQuick
 import qs.Components.Typography
 import qs.Components.Core
 import qs.Services
-import qs.Modules.Desktop as DesktopMod
 import qs.Modules.Osd as OsdMod
 
 Item {
@@ -40,9 +39,7 @@ Item {
         Colors.outline_variant.b,
         0.24
     )
-    readonly property string fontFamily: DesktopMod.Variables.fontFamily
-        ? DesktopMod.Variables.fontFamily
-        : "Google Sans Flex"
+    readonly property string fontFamily: "Google Sans Flex"
 
     readonly property int gapWidth: 10
     readonly property int endDotSize: 7

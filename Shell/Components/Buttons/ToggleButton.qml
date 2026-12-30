@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Components.Animations
 import qs.Components.Core
 import qs.Components.Effects
 import qs.Components.Typography
@@ -24,6 +25,8 @@ StyledRect {
     radius: UserSettings.Appearance.radiusFull
     color: checked ? activeColor : (hovered ? Colors.surface_container_highest : inactiveColor)
 
+    Behavior on color { CAnim {} }
+
     StyledText {
         id: label
         anchors.centerIn: parent
@@ -31,6 +34,7 @@ StyledRect {
         color: root.checked ? root.activeTextColor : root.inactiveTextColor
         font: root.textFont
         renderType: Text.NativeRendering
+        Behavior on color { CAnim {} }
     }
 
     StateLayer {

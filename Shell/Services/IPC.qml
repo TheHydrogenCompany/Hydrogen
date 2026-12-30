@@ -8,6 +8,7 @@ Singleton {
     id: root
     property var launcher: null
     property var overview: null
+    property var dock: null
     property real launcherAnchorX: -1
     property real launcherAnchorY: -1
 
@@ -101,6 +102,12 @@ Singleton {
         function toggle(): void { if (root.launcher) root.launcher.toggle(); else root._call(Desktop, "toggleLauncher") }
         function open(): void { if (root.launcher) root.launcher.open(); else root._call(Desktop, "openLauncher") }
         function close(): void { if (root.launcher) root.launcher.close(); else root._call(Desktop, "closeLauncher") }
+    }
+
+    // 10. Dock
+    IpcHandler {
+        target: "dock"
+        function reload(): void { if (root.dock) root.dock.reload() }
     }
 
 

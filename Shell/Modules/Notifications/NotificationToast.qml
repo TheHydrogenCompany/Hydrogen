@@ -42,7 +42,7 @@ readonly property string resolvedAppIcon: {
         }
     }
     if (appName.toLowerCase() === "hydrogen") {
-        return "file://" + Quickshell.env("HOME") + "/.config/quickshell/Assets/Custom/hydrogen.svg"
+        return "file://" + Quickshell.env("HOME") + "/.config/quickshell/Assets/Icons/Hydrogen/hydrogen.svg"
     }
     return ""
 }

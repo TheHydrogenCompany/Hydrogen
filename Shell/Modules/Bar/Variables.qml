@@ -5,11 +5,15 @@ QtObject {
     // Corner radii
     readonly property real pillRadius: 15
     readonly property real searchRadius: pillRadius
-    readonly property real iconButtonRadius: 10
+    // Keep every bar icon target on the same corner rhythm as the bar shell.
+    readonly property real iconButtonRadius: pillRadius
 
     // Bar & layout spacing
-    readonly property int barImplicitMargin: 12
-    readonly property int exclusiveZone: 40
+    readonly property int barImplicitMargin: 15
+    readonly property int exclusiveZone: 50
+    readonly property int pillHeight: 38
+    readonly property int barSideMargin: 10
+    readonly property int barTopMargin: 12
     readonly property int barSectionSpacing: 12
     readonly property int groupPillSpacing: 8
     readonly property int pillPadding: 4
@@ -65,9 +69,9 @@ QtObject {
     readonly property int mediaControlsRightMargin: 8
     readonly property int mediaControlsSpacing: 4
     readonly property int mediaSideButtonSize: 20
-    readonly property int mediaSideButtonRadius: 10
+    readonly property int mediaSideButtonRadius: pillRadius
     readonly property int mediaPlayButtonSize: 22
-    readonly property int mediaPlayButtonRadius: 11
+    readonly property int mediaPlayButtonRadius: pillRadius
     readonly property int mediaControlIconSize: 13
     readonly property int mediaPlayIconSize: 15
     readonly property int mediaSampleCount: 24

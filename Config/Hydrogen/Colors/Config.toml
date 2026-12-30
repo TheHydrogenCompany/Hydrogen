@@ -30,18 +30,6 @@ output = "~/.config/vesktop/themes/midnight-discord.css"
 input = "Colors/pywalfox-colors.json"
 output = "~/.cache/wal/colors.json"
 
-[quickshell]
-input = "Colors/quickshell-colors.qml"
-output = "~/.config/quickshell/Colors.qml"
-
-[quickshell_bar]
-input = "Colors/quickshell-colors.qml"
-output = "~/.config/quickshell/Modules/Bar/Colors.qml"
-
-[quickshell_components]
-input = "Colors/quickshell-colors.qml"
-output = "~/.config/quickshell/Components/Colors.qml"
-
 [rofi]
 input = "Colors/rofi-colors.rasi"
 output = "~/.config/rofi/colors.rasi"

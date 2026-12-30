@@ -52,7 +52,7 @@ Rectangle {
         Image {
             Layout.preferredWidth: Variables.searchIconSize
             Layout.preferredHeight: Variables.searchIconSize
-            source: Qt.resolvedUrl("../../../../Assets/Custom/search.svg")
+            source: Qt.resolvedUrl("../../../../Assets/Icons/Hydrogen/search.svg")
             sourceSize: Qt.size(Variables.searchIconSize, Variables.searchIconSize)
             fillMode: Image.PreserveAspectFit
             smooth: true

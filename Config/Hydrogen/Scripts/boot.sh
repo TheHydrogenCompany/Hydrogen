@@ -2,7 +2,7 @@
 set -euo pipefail
 
 WALLPAPER="$HOME/Pictures/Wallpapers/.current_wallpaper"
-AUDIO_FILE="$HOME/Hydrogen/Assets/Audio/startup.ogg"
+AUDIO_FILE="$HOME/Hydrogen/Assets/Sounds/startup.ogg"
 STATE_FILE="/run/user/$(id -u)/hydrogen_booted"
 LOCK_FILE="/tmp/hydrogen-boot.lock"
 LOG_FILE="/tmp/qs.log"

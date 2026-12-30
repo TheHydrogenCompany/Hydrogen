@@ -146,12 +146,7 @@ Item {
 
             Keys.onEscapePressed: function(event) {
                 event.accepted = true
-                if (trayRoot.activeMenuItem !== null) {
-                    trayRoot.closeMenuOnly()
-                    popupBackdropScope.forceActiveFocus()
-                } else {
-                    trayRoot.closeAllPopouts()
-                }
+                trayRoot.closeAllPopouts()
             }
 
             // Clicking anywhere outside the tray box closes everything
@@ -322,10 +317,11 @@ Item {
 
 
         anchor.item: trayRoot.activeMenuAnchor ? trayRoot.activeMenuAnchor : trayRoot
-        anchor.rect.x: trayRoot.activeMenuAnchor ? trayRoot.activeMenuAnchor.width / 2 : trayRoot.width / 2
-        anchor.rect.y: -14
-        anchor.edges: Edges.Top
-        anchor.gravity: Edges.Top
+        // Open just below and slightly to the right of the selected tray icon.
+        anchor.rect.x: trayRoot.activeMenuAnchor ? trayRoot.activeMenuAnchor.width / 2 + 10 : trayRoot.width / 2 + 10
+        anchor.rect.y: 6
+        anchor.edges: Edges.Bottom
+        anchor.gravity: Edges.Bottom
 
         implicitWidth: menuBox.implicitWidth + 24
         implicitHeight: menuBox.implicitHeight + 24
@@ -343,8 +339,7 @@ Item {
 
             Keys.onEscapePressed: function(event) {
                 event.accepted = true
-                trayRoot.closeMenuOnly()
-                if (trayPopup.visible) popupBackdropScope.forceActiveFocus()
+                trayRoot.closeAllPopouts()
             }
 
             // Clicking outside the app options menu closes the app options first

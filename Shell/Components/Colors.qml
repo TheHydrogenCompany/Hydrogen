@@ -1,0 +1,48 @@
+pragma Singleton
+import QtQuick
+
+QtObject {
+    readonly property color surface: "#0f1417"
+    readonly property color surface_dim: "#0f1417"
+    readonly property color surface_bright: "#353a3d"
+    readonly property color surface_variant: "#40484c"
+    readonly property color surface_container_lowest: "#0a0f12"
+    readonly property color surface_container_low: "#171c1f"
+    readonly property color surface_container: "#1b2023"
+    readonly property color surface_container_high: "#262b2e"
+    readonly property color surface_container_highest: "#303538"
+    readonly property color on_surface: "#dfe3e7"
+    readonly property color on_surface_variant: "#c0c8cd"
+    readonly property color primary: "#8ccff0"
+    readonly property color on_primary: "#003547"
+    readonly property color primary_container: "#004d65"
+    readonly property color on_primary_container: "#bfe9ff"
+    readonly property color secondary: "#b4cad6"
+    readonly property color on_secondary: "#1f333d"
+    readonly property color secondary_container: "#354954"
+    readonly property color on_secondary_container: "#d0e6f2"
+    readonly property color tertiary: "#c7c2ea"
+    readonly property color on_tertiary: "#2f2d4c"
+    readonly property color tertiary_container: "#464364"
+    readonly property color on_tertiary_container: "#e4dfff"
+    readonly property color error: "#ffb4ab"
+    readonly property color on_error: "#690005"
+    readonly property color error_container: "#93000a"
+    readonly property color on_error_container: "#ffdad6"
+    readonly property color outline: "#8a9297"
+    readonly property color outline_variant: "#40484c"
+    readonly property color inverse_surface: "#dfe3e7"
+    readonly property color inverse_on_surface: "#2c3134"
+    readonly property color inverse_primary: "#146683"
+    readonly property color red: "#FF8A80"
+    readonly property color blue: "#82B1FF"
+    readonly property color green: "#00E676"
+    readonly property color yellow: "#FFFF8D"
+    readonly property color pink: "#FF4081"
+    readonly property color orange: "#FFAB40"
+    readonly property color sapphire: "#536DFE"
+    readonly property color purple: "#AA00FF"
+
+    readonly property color text: on_surface
+    readonly property color errorColor: error
+}

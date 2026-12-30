@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Services.SystemTray
 import qs.Components.Animations
@@ -13,18 +15,17 @@ Item {
 
     signal toggleDashboard()
     signal toggleOverview()
+    property var screenRef: null
 
-    readonly property int pillHeight: (typeof Variables !== "undefined" && Variables.pillHeight)
-        ? Variables.pillHeight
-        : 38
+    readonly property int pillHeight: Variables.pillHeight
+    readonly property bool trayExpanded: trayWidget.expanded
 
-    implicitWidth: floatingGroupRow.implicitWidth
+    implicitWidth: parent ? parent.width : floatingGroupRow.implicitWidth
     implicitHeight: pillsRoot.pillHeight
 
     Rectangle {
         id: unifiedBarSurface
-        anchors.centerIn: floatingGroupRow
-        width: floatingGroupRow.implicitWidth
+        anchors.fill: floatingGroupRow
         height: pillsRoot.pillHeight
         radius: Variables.pillRadius
         color: Colors.surface_container_lowest
@@ -33,18 +34,33 @@ Item {
         Behavior on color { CAnim {} }
     }
 
-    Row {
+    // Catch clicks on the empty desktop below normal windows while the tray is open.
+    PanelWindow {
+        screen: pillsRoot.screenRef || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+        visible: pillsRoot.trayExpanded
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.namespace: "quickshell-tray-dismiss"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: trayWidget.closeAllPopouts()
+        }
+    }
+
+    Item {
         id: floatingGroupRow
         z: 1
-        anchors {
-            horizontalCenter: parent.horizontalCenter
-            verticalCenter: parent.verticalCenter
-        }
-        spacing: 0
+        anchors.centerIn: parent
+        width: pillsRoot.implicitWidth
+        implicitHeight: pillsRoot.pillHeight
 
-        // Left group: [Hydrogen, Search, Overview, Window] pill
+        // Left group: Hydrogen, workspaces, active window.
         Pill {
             id: leftMainPill
+            x: 0
             anchors.verticalCenter: parent.verticalCenter
             padding: Variables.pillPadding
             radius: Variables.pillRadius
@@ -60,7 +76,7 @@ Item {
             Row {
                 id: leftItemsRow
                 anchors.centerIn: parent
-                spacing: Positions.leftGroupSpacing
+                spacing: Positions.groupSpacing
 
                 Item {
                     id: hydrogenHitArea
@@ -90,43 +106,10 @@ Item {
                     }
                 }
 
-                Search {
-                    id: searchWidget
+                Workspaces {
+                    id: workspacesWidget
                     anchors.verticalCenter: parent.verticalCenter
-                    height: 26
-                    implicitHeight: 26
-                    implicitWidth: Math.min(parent.width, 96)
-                    pillRadius: Variables.searchRadius
-                    onClicked: rofiLauncher.running = true
-                }
-
-                Item {
-                    id: overviewHitArea
-                    width: overviewWidget.implicitWidth + Positions.overviewHitAreaExtra
-                    height: overviewWidget.implicitHeight + Positions.overviewHitAreaExtra
-                    anchors.verticalCenter: parent.verticalCenter
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Variables.iconButtonRadius
-                        color: overviewHover.containsMouse ? Colors.surface_container_low
-                                                           : "transparent"
-
-                        Behavior on color { CAnim {} }
-                    }
-
-                    Overview {
-                        id: overviewWidget
-                        anchors.centerIn: parent
-                    }
-
-                    MouseArea {
-                        id: overviewHover
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: pillsRoot.toggleOverview()
-                    }
+                    height: Math.max(1, pillsRoot.pillHeight - Variables.pillPadding * 2)
                 }
 
                 Window {
@@ -134,13 +117,14 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     height: Math.max(1, pillsRoot.pillHeight - Variables.pillPadding * 2)
                 }
+
             }
         }
 
-        // Center group: [Clock, Weather, Workspaces, Media] pill
+        // Center group stays centered independently of left/right group widths.
         Pill {
             id: centerPill
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.centerIn: parent
             padding: Variables.pillPadding
             radius: Variables.pillRadius
             implicitWidth: centerItemsRow.implicitWidth + Variables.pillPadding * 2
@@ -155,30 +139,16 @@ Item {
             Row {
                 id: centerItemsRow
                 anchors.centerIn: parent
-                spacing: 0
-
-                Item {
-                    id: clockLeftSpacer
-                    width: 4
-                    height: 1
-                }
+                spacing: Positions.groupSpacing
 
                 Clock {
                     id: clockWidget
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Item { width: Positions.clockWeatherSpacing; height: 1 }
                 Weather {
                     id: weatherWidget
                     anchors.verticalCenter: parent.verticalCenter
-                }
-
-                Item { width: Positions.clockWeatherSpacing; height: 1 }
-                Workspaces {
-                    id: workspacesWidget
-                    anchors.verticalCenter: parent.verticalCenter
-                    height: Math.max(1, pillsRoot.pillHeight - Variables.pillPadding * 2)
                 }
 
                 Media {
@@ -189,9 +159,10 @@ Item {
             }
         }
 
-        // Right group: [Tray, Controls, Battery, Power] pill
+        // Right group: Tray, controls, lock and power.
         Rectangle {
             id: controlsPill
+            anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             radius: Variables.pillRadius
             implicitWidth: Math.max(48, rightItemsRow.implicitWidth + Variables.pillPadding * 4)
@@ -220,11 +191,6 @@ Item {
                     height: Math.max(1, pillsRoot.pillHeight - Variables.pillPadding * 2)
                 }
 
-                Battery {
-                    id: batteryWidget
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
                 Power {
                     id: powerWidget
                     anchors.verticalCenter: parent.verticalCenter
@@ -240,9 +206,4 @@ Item {
         height: 0
     }
 
-    Process {
-        id: rofiLauncher
-        command: ["rofi", "-show", "drun"]
-        running: false
-    }
 }

@@ -34,6 +34,11 @@ Scope {
     property real dragLiveX: 0
     property real dragLiveY: 0
 
+    // Focusing a workspace restores the previously focused workspace while the
+    // overlay surface is still unmapping, so defer the focus until it is gone.
+    property int pendingFocusWorkspace: -1
+    property string pendingFocusAddress: ""
+
     readonly property var allToplevels: {
         // Re-read the toplevel list whenever refreshTick changes.
         if (refreshTick < 0)
@@ -226,22 +231,35 @@ Scope {
         const addr = normalizedAddress(address)
         if (!addr)
             return
-        dispatchHyprland("movewindowpixel exact " + Math.round(x) + " " + Math.round(y) + ",address:" + addr)
+        const request = Hyprland.usingLua === true
+            ? "hl.dsp.window.move({ window = " + JSON.stringify("address:" + addr)
+                + ", x = " + Math.round(x) + ", y = " + Math.round(y) + ", relative = false })"
+            : "movewindowpixel exact " + Math.round(x) + " " + Math.round(y) + ",address:" + addr
+        dispatchHyprland(request)
         refreshTimer.restart()
     }
 
     function closeWindow(toplevel) {
-        const address = toplevel ? String(toplevel.address || "") : ""
-        if (!address)
+        const addr = normalizedAddress(toplevel ? toplevel.address : "")
+        if (!addr)
             return
-        Quickshell.execDetached(["hyprctl", "dispatch", "closewindow", "address:" + address])
+        const request = Hyprland.usingLua === true
+            ? "hl.dsp.window.close({ window = " + JSON.stringify("address:" + addr) + " })"
+            : "closewindow address:" + addr
+        dispatchHyprland(request)
         refreshTimer.restart()
     }
 
     function activateSelection() {
         const ws = selectedWorkspaceId
         close()
-        focusWorkspace(ws)
+        scheduleFocus(ws, "")
+    }
+
+    function scheduleFocus(wsId, address) {
+        pendingFocusWorkspace = wsId
+        pendingFocusAddress = address || ""
+        focusAfterCloseTimer.restart()
     }
 
     function beginWindowPress(panel, preview, tl, rootX, rootY, localX, localY) {
@@ -309,9 +327,27 @@ Scope {
         // Plain click on a window preview focuses it and leaves the overview.
         if (address !== "") {
             close()
-            focusWindow(address, fromWs)
+            scheduleFocus(fromWs, address)
             if (title === "")
                 console.info("[Overview] focusing " + address)
+        }
+    }
+
+    Timer {
+        id: focusAfterCloseTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            const ws = overviewScope.pendingFocusWorkspace
+            const address = overviewScope.pendingFocusAddress
+            overviewScope.pendingFocusWorkspace = -1
+            overviewScope.pendingFocusAddress = ""
+            if (overviewScope.isOpen)
+                return
+            if (address !== "")
+                overviewScope.focusWindow(address, ws)
+            else if (ws > 0)
+                overviewScope.focusWorkspace(ws)
         }
     }
 
@@ -389,7 +425,7 @@ Scope {
             readonly property real previewScaleX: cardWidth / Math.max(1, screenLogicalWidth)
             readonly property real previewScaleY: cardHeight / Math.max(1, screenLogicalHeight)
 
-            readonly property color cBackdrop: Qt.rgba(Colors.surface.r, Colors.surface.g, Colors.surface.b, 0.52)
+            readonly property color cBackdrop: "transparent"
             readonly property color cCard: Colors.surface_container_low
             readonly property color cCardHover: Colors.surface_container_high
             readonly property color cNumber: Colors.on_surface_variant
@@ -627,7 +663,7 @@ Scope {
                                 }
                                 onClicked: {
                                     overviewScope.close()
-                                    overviewScope.focusWorkspace(card.wsId)
+                                    overviewScope.scheduleFocus(card.wsId, "")
                                 }
                             }
 

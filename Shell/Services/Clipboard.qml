@@ -12,7 +12,7 @@ Singleton {
     property bool available: false
     property bool loading: false
     property string error: ""
-    property var history: []             // [{ id: "123", preview: "copied text", raw: "123\tcopied text" }]
+    property var history: []             // cliphist entries, including binary image MIME types
     property int maxItems: UserSettings.Clipboard.maxItems
 
     function refresh() {
@@ -27,9 +27,10 @@ Singleton {
         listProcess.running = true
     }
 
-    function copyItem(itemId) {
+    function copyItem(itemId, mimeType) {
         if (!available || !itemId) return
-        Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy", "sh", String(itemId)])
+        const type = mimeType || "text/plain;charset=utf-8"
+        Quickshell.execDetached(["sh", "-c", "cliphist decode \"$1\" | wl-copy --type \"$2\"", "sh", String(itemId), type])
     }
 
     function deleteItem(itemId) {
@@ -49,18 +50,18 @@ Singleton {
         onExited: (code, status) => {
             clipboard.available = (code === 0)
             if (clipboard.available) {
-                clipboard.errorColor = ""
+                clipboard.error = ""
                 clipboard.refresh()
             } else {
                 clipboard.loading = false
-                clipboard.errorColor = "cliphist or wl-copy not installed"
+                clipboard.error = "cliphist or wl-copy not installed"
             }
         }
     }
 
     Process {
         id: listProcess
-        command: ["cliphist", "list"]
+        command: ["cliphist", "list", "-fields", "id,format,preview"]
 
         stdout: StdioCollector {
             onStreamFinished: {
@@ -73,20 +74,45 @@ Singleton {
                     const tabIdx = line.indexOf("\t")
                     if (tabIdx !== -1) {
                         const id = line.slice(0, tabIdx)
-                        const preview = line.slice(tabIdx + 1)
-                        parsed.push({ id: id, preview: preview, raw: line })
+                        const rest = line.slice(tabIdx + 1)
+                        const formatEnd = rest.indexOf("\t")
+                        let format = formatEnd < 0 ? "" : rest.slice(0, formatEnd)
+                        let preview = formatEnd < 0 ? rest : rest.slice(formatEnd + 1)
+                        // Some cliphist versions omit the format field and put the
+                        // MIME hint inside their binary preview label instead.
+                        if (!format) {
+                            const binaryFormat = preview.match(/\[\[ binary data .*?\b(png|jpe?g|gif|webp)\b/i)
+                            if (binaryFormat) format = binaryFormat[1]
+                        }
+                        const extensions = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" }
+                        const mimeType = String(format).startsWith("image/") ? String(format).toLowerCase() : (extensions[String(format).toLowerCase()] || "")
+                        const ext = String(format).toLowerCase().replace(/[^a-z0-9]/g, "")
+                        const previewPath = mimeType ? "/tmp/qs-cliphist-" + id + "." + ext : ""
+                        if (mimeType) preview = "Image · " + mimeType
+                        parsed.push({ id: id, preview: preview, raw: line, format: format, mimeType: mimeType, isImage: mimeType.startsWith("image/"), previewPath: previewPath })
                     }
                 }
 
-                clipboard.history = parsed
-                clipboard.loading = false
+                const images = parsed.filter(item => item.isImage)
+                if (images.length) {
+                    clipboard.pendingHistory = parsed
+                    imagePreviewProcess.command = ["python3", "-c",
+                        "import json,subprocess,sys; items=json.loads(sys.argv[1]);\n" +
+                        "for x in items:\n" +
+                        "  f=open(x['previewPath'],'wb'); subprocess.run(['cliphist','decode',x['id']],stdout=f,stderr=subprocess.DEVNULL); f.close()",
+                        JSON.stringify(images)]
+                    imagePreviewProcess.running = true
+                } else {
+                    clipboard.history = parsed
+                    clipboard.loading = false
+                }
             }
         }
 
         onExited: (code, status) => {
             if (code !== 0) {
                 clipboard.loading = false
-                clipboard.errorColor = "cliphist list failed with exit code " + code
+                clipboard.error = "cliphist list failed with exit code " + code
             }
         }
     }
@@ -94,6 +120,15 @@ Singleton {
     Process {
         id: deleteProcess
         onExited: clipboard.refresh()
+    }
+
+    property var pendingHistory: []
+    Process {
+        id: imagePreviewProcess
+        onExited: {
+            clipboard.history = clipboard.pendingHistory
+            clipboard.loading = false
+        }
     }
 
     Process {

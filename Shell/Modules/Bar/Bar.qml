@@ -16,16 +16,22 @@ PanelWindow {
         left: true
         right: true
     }
+    margins {
+        top: Variables.barTopMargin
+        left: Variables.barSideMargin
+        right: Variables.barSideMargin
+    }
 
     color: "transparent"
 
-    implicitHeight: barPills.implicitHeight + Positions.barMargin
+    implicitHeight: barPills.implicitHeight
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: Positions.exclusiveZone
 
     Pills {
         id: barPills
         anchors.fill: parent
+        screenRef: bar.screen
         onToggleDashboard: bar.toggleDashboard()
         onToggleOverview: bar.toggleOverview()
     }

@@ -15,6 +15,7 @@ RELOADS = [
     ("kitty", ["killall", "-SIGUSR1", "kitty"]),
     ("cava", ["killall", "-SIGUSR1", "cava"]),
     ("pywalfox", ["pywalfox", "update"]),
+    ("quickshell dock", ["qs", "ipc", "call", "dock", "reload"]),
 ]
 data = tomllib.loads((ROOT / "Config.toml").read_text())
 

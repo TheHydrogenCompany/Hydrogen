@@ -16,7 +16,7 @@ Rectangle {
     visible: true
     implicitHeight: parent ? parent.height : 28
     implicitWidth: row.implicitWidth + 16
-    radius: height / 2
+    radius: Variables.pillRadius
     color: active
         ? Colors.primary
         : (mouse.containsMouse ? Colors.surface_container_low : "transparent")

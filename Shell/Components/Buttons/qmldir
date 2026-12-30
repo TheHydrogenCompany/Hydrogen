@@ -1,5 +1,0 @@
-module qs.Components.Buttons
-DockButton 1.0 DockButton.qml
-IconButton 1.0 IconButton.qml
-IconTextButton 1.0 IconTextButton.qml
-ToggleButton 1.0 ToggleButton.qml

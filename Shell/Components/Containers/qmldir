@@ -1,5 +1,0 @@
-module qs.Components.Containers
-Card 1.0 Card.qml
-ElevatedContainer 1.0 ElevatedContainer.qml
-Pill 1.0 Pill.qml
-SectionBox 1.0 SectionBox.qml

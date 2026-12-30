@@ -17,7 +17,7 @@ Item {
     Image {
         id: hydrogenSource
         anchors.fill: parent
-        source: Qt.resolvedUrl("../../../../Assets/Custom/hydrogen.svg")
+        source: Qt.resolvedUrl("../../../../Assets/Icons/Hydrogen/hydrogen.svg")
         sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
         fillMode: Image.PreserveAspectFit
         smooth: true

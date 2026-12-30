@@ -92,10 +92,10 @@ min_time = 0
 format = "[\ue0b6](bold fg:primary)[\U000f0aa2 $duration](bold bg:primary fg:on_primary)[\ue0b4](bold fg:primary)"
 
 [palettes.matugen]
-primary = "#c3cd7b"
-on_primary = "#2e3400"
-secondary = "#c7c9a7"
-on_secondary = "#2f321a"
-tertiary = "#a2d0c2"
-on_tertiary = "#06372d"
+primary = "#a3c9fe"
+on_primary = "#00315b"
+secondary = "#bbc7db"
+on_secondary = "#263141"
+tertiary = "#d8bde3"
+on_tertiary = "#3c2947"
 error = "#ffb4ab"

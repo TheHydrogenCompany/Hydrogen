@@ -9,7 +9,7 @@ Item {
     property bool isDay: true
     property int size: 18
 
-    readonly property string weatherDir: Qt.resolvedUrl("../../Assets/Weather/")
+    readonly property string weatherDir: Qt.resolvedUrl("../../Assets/Icons/Weather/")
 
     readonly property string iconName: {
         const id = Number(owmId)

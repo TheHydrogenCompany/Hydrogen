@@ -1,3 +1,0 @@
-module qs.Components.Core
-singleton Colors 1.0 Colors.qml
-StyledRect 1.0 StyledRect.qml

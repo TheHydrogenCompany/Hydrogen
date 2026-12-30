@@ -25,5 +25,5 @@ awww img "$WALLPAPER" \
   --transition-fps 60 &&
   matugen image "$WALLPAPER" --source-color-index 0 &&
   ln -sf "$WALLPAPER" "$CURRENT_WALLPAPER"
-hyprctl reload >/dev/null 2>&1 || true
+# matugen's post_hook already runs deploy.py, which reloads Hyprland once.
 pywalfox update >/dev/null 2>&1 || true
