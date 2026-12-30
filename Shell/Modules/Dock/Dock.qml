@@ -267,7 +267,7 @@ Item {
             width: dockRow.implicitWidth + 16
             height: root.dockHeight
             x: Math.round((parent.width - width) / 2)
-            y: root.shown ? (parent.height - root.bottomMargin - height) : (parent.height + 8)
+            y: parent.height - root.bottomMargin - height
             radius: root.dockRadius
             color: Colors.surface_container_lowest
             border.width: 1
@@ -275,7 +275,6 @@ Item {
             opacity: root.shown ? 1 : 0
 
             Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
             Behavior on color { CAnim {} }
 
             HoverHandler {
